@@ -1,0 +1,22 @@
+Create a real-world Retrieval Augmented Generation (RAG) application using Spring Boot, Redis Vector Search, OpenAI embeddings, and Thymeleaf UI.
+
+Functional Requirements
+
+Build a document-based Q&A system where users can:
+
+Upload documents (PDF, TXT, DOCX)
+Store embeddings in Redis Vector Database
+Ask questions in natural language
+Retrieve relevant chunks using vector similarity search
+Send context + question to LLM
+Display answer in UI
+Show retrieved context chunks used for answer
+
+Java 25
+Spring Boot latest version
+Spring AI
+Redis Stack (with vector search)
+OpenAI embedding model (text-embedding-3-small)
+OpenAI chat model (gpt-4o-mini or similar)
+Thymeleaf UI
+Maven project

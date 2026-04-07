@@ -1,0 +1,81 @@
+package com.example.spring_ai_rag_001.controller;
+
+import com.example.spring_ai_rag_001.model.ChatResponse;
+import com.example.spring_ai_rag_001.model.UploadResponse;
+import com.example.spring_ai_rag_001.service.DocumentService;
+import com.example.spring_ai_rag_001.service.RagService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@Controller
+public class RagController {
+
+    private static final Logger log = LoggerFactory.getLogger(RagController.class);
+
+    private final DocumentService documentService;
+    private final RagService ragService;
+
+    public RagController(DocumentService documentService, RagService ragService) {
+        this.documentService = documentService;
+        this.ragService = ragService;
+    }
+
+    @GetMapping("/")
+    public String index(Model model) {
+        model.addAttribute("pageTitle", "RAG Document Q&A");
+        return "index";
+    }
+
+    @PostMapping("/upload")
+    @ResponseBody
+    public UploadResponse uploadDocument(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) {
+            return new UploadResponse(false, "Please select a file to upload.", null, 0);
+        }
+
+        String fileName = file.getOriginalFilename();
+        String lowerName = fileName != null ? fileName.toLowerCase() : "";
+
+        if (!lowerName.endsWith(".pdf") && !lowerName.endsWith(".txt") && !lowerName.endsWith(".docx")) {
+            return new UploadResponse(false, "Unsupported file type. Please upload PDF, TXT, or DOCX.", fileName, 0);
+        }
+
+        try {
+            int chunks = documentService.ingestDocument(file);
+            return new UploadResponse(true,
+                    "Document uploaded and indexed successfully! " + chunks + " chunks stored.",
+                    fileName, chunks);
+        } catch (Exception e) {
+            log.error("Error uploading document: {}", e.getMessage(), e);
+            return new UploadResponse(false, "Error processing document: " + e.getMessage(), fileName, 0);
+        }
+    }
+
+    @PostMapping("/ask")
+    public String ask(@RequestParam("question") String question, Model model) {
+        if (question == null || question.isBlank()) {
+            model.addAttribute("error", "Please enter a question.");
+            return "index";
+        }
+
+        try {
+            ChatResponse response = ragService.answer(question);
+            model.addAttribute("response", response);
+        } catch (Exception e) {
+            log.error("Error answering question: {}", e.getMessage(), e);
+            model.addAttribute("error", "Error generating answer: " + e.getMessage());
+        }
+
+        return "result";
+    }
+
+    @GetMapping("/ask")
+    public String askPage(Model model) {
+        return "redirect:/";
+    }
+}
+

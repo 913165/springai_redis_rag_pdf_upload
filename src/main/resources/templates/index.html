@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>RAG Document Q&amp;A</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>📄 RAG Document Q&amp;A</h1>
+        <p class="subtitle">Upload documents and ask questions powered by OpenAI + Redis Vector Search</p>
+    </header>
+
+    <div class="card" id="upload-section">
+        <h2>📤 Upload Document</h2>
+        <p class="hint">Supported formats: <strong>PDF, TXT, DOCX</strong></p>
+        <div class="upload-area" id="uploadArea">
+            <span class="upload-icon">☁️</span>
+            <p>Drag &amp; drop your file here or click to browse</p>
+            <input type="file" id="fileInput" accept=".pdf,.txt,.docx" style="display:none"/>
+            <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">Choose File</button>
+        </div>
+        <div id="fileNameDisplay" class="file-name" style="display:none"></div>
+        <button class="btn btn-primary" id="uploadBtn" onclick="uploadFile()" style="display:none">Upload &amp; Index</button>
+        <div id="uploadStatus" class="status" style="display:none"></div>
+    </div>
+
+    <div class="card" id="ask-section">
+        <h2>💬 Ask a Question</h2>
+        <form method="post" th:action="@{/ask}">
+            <div class="input-group">
+                <textarea name="question" id="questionInput"
+                          placeholder="Ask anything about your uploaded documents..."
+                          rows="3" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Ask Question 🔍</button>
+        </form>
+    </div>
+
+    <div th:if="${error}" class="card error-card">
+        <p th:text="${error}"></p>
+    </div>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    fileInput.addEventListener('change', function () {
+        if (this.files.length > 0) {
+            fileNameDisplay.textContent = '📎 ' + this.files[0].name;
+            fileNameDisplay.style.display = 'block';
+            uploadBtn.style.display = 'inline-block';
+        }
+    });
+
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+    });
+
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileNameDisplay.textContent = '📎 ' + files[0].name;
+            fileNameDisplay.style.display = 'block';
+            uploadBtn.style.display = 'inline-block';
+        }
+    });
+
+    async function uploadFile() {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const statusDiv = document.getElementById('uploadStatus');
+        statusDiv.className = 'status loading';
+        statusDiv.textContent = '⏳ Uploading and indexing document...';
+        statusDiv.style.display = 'block';
+        uploadBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/upload', {method: 'POST', body: formData});
+            const result = await response.json();
+            if (result.success) {
+                statusDiv.className = 'status success';
+                statusDiv.textContent = '✅ ' + result.message;
+            } else {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ ' + result.message;
+            }
+        } catch (err) {
+            statusDiv.className = 'status error';
+            statusDiv.textContent = '❌ Upload failed: ' + err.message;
+        } finally {
+            uploadBtn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
+
