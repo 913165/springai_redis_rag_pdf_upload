@@ -149,3 +149,30 @@ textarea:focus { border-color: #667eea; }
 /* Actions */
 .actions { text-align: center; margin-top: .5rem; margin-bottom: 2rem; }
 
+/* Indexed documents card */
+.indexed-card { border-left: 5px solid #43a047; }
+.indexed-card h2 { color: #2e7d32; }
+
+.indexed-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: .5rem;
+    font-size: .9rem;
+}
+.indexed-table th {
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: .5rem .75rem;
+    text-align: left;
+    font-weight: 600;
+}
+.indexed-table td {
+    padding: .5rem .75rem;
+    border-bottom: 1px solid #f0f0f0;
+    color: #444;
+}
+.indexed-table tr:last-child td { border-bottom: none; }
+
+/* Ask card highlight */
+.ask-card { border-left: 5px solid #667eea; }
+

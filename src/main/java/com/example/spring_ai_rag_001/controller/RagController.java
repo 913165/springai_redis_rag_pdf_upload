@@ -3,6 +3,7 @@ package com.example.spring_ai_rag_001.controller;
 import com.example.spring_ai_rag_001.model.ChatResponse;
 import com.example.spring_ai_rag_001.model.UploadResponse;
 import com.example.spring_ai_rag_001.service.DocumentService;
+import com.example.spring_ai_rag_001.service.DocumentTracker;
 import com.example.spring_ai_rag_001.service.RagService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,14 +19,18 @@ public class RagController {
 
     private final DocumentService documentService;
     private final RagService ragService;
+    private final DocumentTracker documentTracker;
 
-    public RagController(DocumentService documentService, RagService ragService) {
+    public RagController(DocumentService documentService, RagService ragService, DocumentTracker documentTracker) {
         this.documentService = documentService;
         this.ragService = ragService;
+        this.documentTracker = documentTracker;
     }
 
     @GetMapping("/")
     public String index(Model model) {
+        model.addAttribute("indexedDocs", documentTracker.getAll());
+        model.addAttribute("hasDocuments", documentTracker.hasDocuments());
         model.addAttribute("pageTitle", "RAG Document Q&A");
         return "index";
     }
@@ -46,8 +51,9 @@ public class RagController {
 
         try {
             int chunks = documentService.ingestDocument(file);
+            documentTracker.track(fileName, chunks);
             return new UploadResponse(true,
-                    "Document uploaded and indexed successfully! " + chunks + " chunks stored.",
+                    "Document indexed successfully! " + chunks + " chunks stored.",
                     fileName, chunks);
         } catch (Exception e) {
             log.error("Error uploading document: {}", e.getMessage(), e);
@@ -59,22 +65,28 @@ public class RagController {
     public String ask(@RequestParam("question") String question, Model model) {
         if (question == null || question.isBlank()) {
             model.addAttribute("error", "Please enter a question.");
+            model.addAttribute("indexedDocs", documentTracker.getAll());
+            model.addAttribute("hasDocuments", documentTracker.hasDocuments());
             return "index";
         }
 
         try {
             ChatResponse response = ragService.answer(question);
             model.addAttribute("response", response);
+            model.addAttribute("indexedDocs", documentTracker.getAll());
+            model.addAttribute("hasDocuments", documentTracker.hasDocuments());
         } catch (Exception e) {
             log.error("Error answering question: {}", e.getMessage(), e);
             model.addAttribute("error", "Error generating answer: " + e.getMessage());
+            model.addAttribute("indexedDocs", documentTracker.getAll());
+            model.addAttribute("hasDocuments", documentTracker.hasDocuments());
         }
 
         return "result";
     }
 
     @GetMapping("/ask")
-    public String askPage(Model model) {
+    public String askPage() {
         return "redirect:/";
     }
 }
